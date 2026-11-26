@@ -6,7 +6,7 @@
 MentorLagbe is a full-stack role-based EdTech platform connecting qualified Tutors offering subject-wise tuition batches with Students seeking academic guidance, moderated by Platform Admins.
 
 - **Client Repository**: [MentorLagbe Client](https://github.com/EHMahi9/MentorLagbe-Client)
-- **Live Client URL**: [https://mentorlagbe.vercel.app](https://mentorlagbe.vercel.app)
+- **Live Client URL**: [https://mentorlagbe-five.vercel.app](https://mentorlagbe-five.vercel.app)
 - **Live Server URL**: [https://mentorlagbe-server.onrender.com](https://mentorlagbe-server.onrender.com)
 
 ---
