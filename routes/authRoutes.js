@@ -3,12 +3,11 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
 import { getCollections } from '../db.js';
-import { verifyToken } from '../middlewares/auth.js';
+import { verifyToken, JWT_SECRET } from '../middlewares/auth.js';
 
 dotenv.config();
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'mentorlagbe_super_secure_jwt_secret_key_2026_b14_a9';
 
 // POST /api/auth/register
 router.post('/register', async (req, res) => {
@@ -22,7 +21,7 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    const cleanEmail = email.toLowerCase().trim();
+    const cleanEmail = String(email).toLowerCase().trim();
     if (!['student', 'tutor'].includes(role)) {
       return res.status(400).json({
         success: false,
@@ -30,7 +29,7 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    if (password.length < 6) {
+    if (String(password).length < 6) {
       return res.status(400).json({
         success: false,
         message: 'Password must be at least 6 characters long.',
@@ -51,7 +50,7 @@ router.post('/register', async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     const newUser = {
-      name: name.trim(),
+      name: String(name).trim(),
       email: cleanEmail,
       password: hashedPassword,
       role,
@@ -59,6 +58,7 @@ router.post('/register', async (req, res) => {
       image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
       phone: '',
       bio: '',
+      bookmarks: [],
       createdAt: new Date(),
     };
 
@@ -107,7 +107,7 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    const cleanEmail = email.toLowerCase().trim();
+    const cleanEmail = String(email).toLowerCase().trim();
     const { usersCollection } = getCollections();
     const user = await usersCollection.findOne({ email: cleanEmail });
 
@@ -115,6 +115,13 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password.',
+      });
+    }
+
+    if (!user.password) {
+      return res.status(401).json({
+        success: false,
+        message: 'This account uses Google Sign-In. Please continue with Google.',
       });
     }
 
@@ -182,8 +189,17 @@ router.post('/google', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Google credential token is required.' });
     }
 
+    if (process.env.NODE_ENV === 'production' && !process.env.GOOGLE_CLIENT_ID) {
+      return res.status(503).json({
+        success: false,
+        message: 'Google Sign-In is not configured on the server.',
+      });
+    }
+
     // Verify token with Google API
-    const googleRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${credential}`);
+    const googleRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+    );
     if (!googleRes.ok) {
       return res.status(401).json({ success: false, message: 'Invalid or expired Google credential.' });
     }
@@ -195,23 +211,32 @@ router.post('/google', async (req, res) => {
       return res.status(401).json({ success: false, message: 'Google token audience mismatch.' });
     }
 
-    const cleanEmail = payload.email.toLowerCase().trim();
+    const isEmailVerified = payload.email_verified === true || payload.email_verified === 'true';
+    if (!payload.email || !isEmailVerified) {
+      return res.status(401).json({
+        success: false,
+        message: 'Google account email must be verified.',
+      });
+    }
 
+    const cleanEmail = String(payload.email).toLowerCase().trim();
     const { usersCollection } = getCollections();
     let user = await usersCollection.findOne({ email: cleanEmail });
 
     if (!user) {
-      // Create new user from Google profile
       const newUser = {
         name: payload.name || cleanEmail.split('@')[0],
         email: cleanEmail,
-        image: payload.picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(payload.name || 'User')}&background=0D9488&color=fff`,
+        image:
+          payload.picture ||
+          `https://ui-avatars.com/api/?name=${encodeURIComponent(payload.name || 'User')}&background=4F46E5&color=fff`,
         role: role === 'tutor' ? 'tutor' : 'student',
         plan: 'free',
         googleId: payload.sub,
-        emailVerified: payload.email_verified || true,
+        emailVerified: true,
         phone: '',
-        bio: 'Joined via Google Sign-In',
+        bio: '',
+        bookmarks: [],
         createdAt: new Date(),
       };
 
@@ -225,8 +250,9 @@ router.post('/google', async (req, res) => {
       email: user.email,
       role: user.role,
       plan: user.plan || 'free',
-      image: user.image,
-      bio: user.bio,
+      image: user.image || '',
+      phone: user.phone || '',
+      bio: user.bio || '',
     };
 
     const token = jwt.sign(

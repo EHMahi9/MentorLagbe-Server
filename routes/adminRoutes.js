@@ -21,7 +21,7 @@ router.get('/stats', async (req, res) => {
       pendingTuitions,
       approvedTuitions,
       totalApplications,
-      paymentsList,
+      revenueAgg,
     ] = await Promise.all([
       usersCollection.countDocuments(),
       usersCollection.countDocuments({ role: 'tutor' }),
@@ -29,10 +29,21 @@ router.get('/stats', async (req, res) => {
       tuitionsCollection.countDocuments({ approvalStatus: 'pending' }),
       tuitionsCollection.countDocuments({ approvalStatus: 'approved' }),
       applicationsCollection.countDocuments(),
-      paymentsCollection.find({ paymentStatus: 'paid' }).toArray(),
+      paymentsCollection
+        .aggregate([
+          { $match: { paymentStatus: 'paid' } },
+          {
+            $group: {
+              _id: null,
+              totalTransactions: { $sum: 1 },
+              totalRevenue: { $sum: { $toDouble: { $ifNull: ['$amount', 0] } } },
+            },
+          },
+        ])
+        .toArray(),
     ]);
 
-    const totalRevenue = paymentsList.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    const { totalTransactions = 0, totalRevenue = 0 } = revenueAgg[0] || {};
 
     res.status(200).json({
       success: true,
@@ -43,7 +54,7 @@ router.get('/stats', async (req, res) => {
         pendingTuitions,
         approvedTuitions,
         totalApplications,
-        totalTransactions: paymentsList.length,
+        totalTransactions,
         totalRevenue,
       },
     });

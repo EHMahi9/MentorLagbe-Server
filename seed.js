@@ -2,20 +2,30 @@ import bcrypt from 'bcryptjs';
 import { connectDB, getCollections } from './db.js';
 
 async function seedData() {
-  console.log('🌱 Starting MentorLagbe database seeding...');
+  console.log('Starting MentorLagbe database seeding...');
   await connectDB();
-  const { usersCollection, tuitionsCollection, applicationsCollection, paymentsCollection } =
-    getCollections();
+  const {
+    usersCollection,
+    tuitionsCollection,
+    applicationsCollection,
+    paymentsCollection,
+    reviewsCollection,
+    messagesCollection,
+  } = getCollections();
 
   // Clear existing collections
-  await usersCollection.deleteMany({});
-  await tuitionsCollection.deleteMany({});
-  await applicationsCollection.deleteMany({});
-  await paymentsCollection.deleteMany({});
+  await Promise.all([
+    usersCollection.deleteMany({}),
+    tuitionsCollection.deleteMany({}),
+    applicationsCollection.deleteMany({}),
+    paymentsCollection.deleteMany({}),
+    reviewsCollection.deleteMany({}),
+    messagesCollection.deleteMany({}),
+  ]);
 
-  console.log('🧹 Existing collections cleared.');
+  console.log('Existing collections cleared.');
 
-  // Common password hash for test accounts: 'Admin@12345', 'Tutor@12345', 'Student@12345'
+  // Seed passwords: 'Admin@12345', 'Tutor@12345', 'Student@12345'
   const salt = await bcrypt.genSalt(10);
   const adminPassword = await bcrypt.hash('Admin@12345', salt);
   const tutorPassword = await bcrypt.hash('Tutor@12345', salt);
@@ -95,9 +105,9 @@ async function seedData() {
   ];
 
   await usersCollection.insertMany(users);
-  console.log(`✅ Seeded ${users.length} users.`);
+  console.log(`Seeded ${users.length} users.`);
 
-  // 2. Seed Tuitions (14 realistic batches across subjects)
+  // 2. Seed Tuitions (14 realistic batches across subjects with structured scheduleSlots)
   const tuitions = [
     {
       title: 'Practical Data Science & Machine Learning with Python',
@@ -107,6 +117,12 @@ async function seedData() {
       location: 'Online (Zoom & Colab)',
       monthlyFee: 6000,
       daysPerWeek: '4 days / week',
+      scheduleSlots: [
+        { day: 'Sat', startTime: '20:00', endTime: '21:30' },
+        { day: 'Mon', startTime: '20:00', endTime: '21:30' },
+        { day: 'Wed', startTime: '20:00', endTime: '21:30' },
+        { day: 'Fri', startTime: '19:30', endTime: '21:00' },
+      ],
       bannerImage: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80',
       description: 'Comprehensive hands-on mentorship covering NumPy, Pandas, Scikit-Learn, Deep Learning with PyTorch, and end-to-end ML production pipelines.',
       tutorName: 'Rafiq Hasan',
@@ -123,6 +139,11 @@ async function seedData() {
       location: 'Online (Discord / Meet)',
       monthlyFee: 7500,
       daysPerWeek: '3 days / week',
+      scheduleSlots: [
+        { day: 'Sun', startTime: '21:00', endTime: '22:30' },
+        { day: 'Tue', startTime: '21:00', endTime: '22:30' },
+        { day: 'Thu', startTime: '21:00', endTime: '22:30' },
+      ],
       bannerImage: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80',
       description: 'Master React, Next.js App Router, Express, MongoDB, and Tailwind CSS through 5 industry-grade capstone projects and live code reviews.',
       tutorName: 'Karim Rahman',
@@ -139,6 +160,11 @@ async function seedData() {
       location: 'Online (Interactive Whiteboard)',
       monthlyFee: 5500,
       daysPerWeek: '3 days / week',
+      scheduleSlots: [
+        { day: 'Sat', startTime: '18:00', endTime: '19:30' },
+        { day: 'Tue', startTime: '18:00', endTime: '19:30' },
+        { day: 'Thu', startTime: '18:00', endTime: '19:30' },
+      ],
       bannerImage: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=1200&q=80',
       description: 'Rigorous conceptual clarity for engineering students covering Multivariable Calculus, Vector Analysis, Fourier Transforms, and Matrix Algebra.',
       tutorName: 'Karim Rahman',
@@ -155,6 +181,11 @@ async function seedData() {
       location: 'Dhanmondi, Dhaka',
       monthlyFee: 3800,
       daysPerWeek: '3 days / week',
+      scheduleSlots: [
+        { day: 'Sun', startTime: '16:30', endTime: '18:00' },
+        { day: 'Tue', startTime: '16:30', endTime: '18:00' },
+        { day: 'Thu', startTime: '16:30', endTime: '18:00' },
+      ],
       bannerImage: 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=1200&q=80',
       description: 'Focus on electrophilic/nucleophilic reaction mechanisms, named reactions, conversions, and board exam question-solving with short-cut techniques.',
       tutorName: 'Karim Rahman',
@@ -171,6 +202,11 @@ async function seedData() {
       location: 'Online (Zoom Live Sessions)',
       monthlyFee: 5000,
       daysPerWeek: '3 days / week',
+      scheduleSlots: [
+        { day: 'Sat', startTime: '20:30', endTime: '22:00' },
+        { day: 'Mon', startTime: '20:30', endTime: '22:00' },
+        { day: 'Wed', startTime: '20:30', endTime: '22:00' },
+      ],
       bannerImage: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80',
       description: 'Intensive module-wise practice for Reading, Listening, Speaking mock interviews, and Academic Writing Task 1 & 2 evaluation with personalized feedback.',
       tutorName: 'Karim Rahman',
@@ -187,6 +223,11 @@ async function seedData() {
       location: 'Uttara, Dhaka',
       monthlyFee: 3200,
       daysPerWeek: '3 days / week',
+      scheduleSlots: [
+        { day: 'Sat', startTime: '16:00', endTime: '17:30' },
+        { day: 'Mon', startTime: '16:00', endTime: '17:30' },
+        { day: 'Wed', startTime: '16:00', endTime: '17:30' },
+      ],
       bannerImage: 'https://images.unsplash.com/photo-1530497610245-94d3c16cda28?auto=format&fit=crop&w=1200&q=80',
       description: 'Human physiology, botany, genetics, and molecular biology with diagnostic tests tailored for HSC top GPA and medical entrance readiness.',
       tutorName: 'Karim Rahman',
@@ -203,8 +244,12 @@ async function seedData() {
       location: 'Gulshan, Dhaka',
       monthlyFee: 7000,
       daysPerWeek: '2 days / week',
+      scheduleSlots: [
+        { day: 'Fri', startTime: '10:00', endTime: '12:00' },
+        { day: 'Sat', startTime: '10:00', endTime: '12:00' },
+      ],
       bannerImage: 'https://images.unsplash.com/photo-1603126857599-f6e157fa2fe6?auto=format&fit=crop&w=1200&q=80',
-      description: 'Edexcel and Cambridge CAIE syllabus past papers solving, practical paper tips, and structured numerical practice for guaranteed A* results.',
+      description: 'Edexcel and Cambridge CAIE syllabus past papers solving, practical paper tips, and structured numerical practice for A* readiness.',
       tutorName: 'Karim Rahman',
       tutorEmail: 'tutor@mentorlagbe.com',
       approvalStatus: 'approved',
@@ -219,6 +264,10 @@ async function seedData() {
       location: 'Online',
       monthlyFee: 2800,
       daysPerWeek: '2 days / week',
+      scheduleSlots: [
+        { day: 'Fri', startTime: '18:00', endTime: '19:30' },
+        { day: 'Tue', startTime: '19:00', endTime: '20:30' },
+      ],
       bannerImage: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1200&q=80',
       description: 'Prose analysis, poetry interpretation, essay structuring, and vocabulary mastery following Cambridge O-Level benchmarks.',
       tutorName: 'Karim Rahman',
@@ -235,8 +284,13 @@ async function seedData() {
       location: 'Online (Zoom & Canvas)',
       monthlyFee: 3500,
       daysPerWeek: '3 days / week',
+      scheduleSlots: [
+        { day: 'Sun', startTime: '19:30', endTime: '21:00' },
+        { day: 'Tue', startTime: '19:30', endTime: '21:00' },
+        { day: 'Thu', startTime: '19:30', endTime: '21:00' },
+      ],
       bannerImage: 'https://images.unsplash.com/photo-1509228468518-180dd4864904?auto=format&fit=crop&w=1200&q=80',
-      description: 'Master Newton mechanics, thermodynamics, wave optics, electricity, and modern physics with problem-solving from top engineering admission tests.',
+      description: 'Master Newtonian mechanics, thermodynamics, wave optics, electricity, and modern physics with problem sets from engineering admission tests.',
       tutorName: 'Karim Rahman',
       tutorEmail: 'tutor@mentorlagbe.com',
       approvalStatus: 'approved',
@@ -251,6 +305,11 @@ async function seedData() {
       location: 'Online (GitHub & Replit)',
       monthlyFee: 4200,
       daysPerWeek: '3 days / week',
+      scheduleSlots: [
+        { day: 'Sat', startTime: '17:00', endTime: '18:30' },
+        { day: 'Mon', startTime: '17:00', endTime: '18:30' },
+        { day: 'Wed', startTime: '17:00', endTime: '18:30' },
+      ],
       bannerImage: 'https://images.unsplash.com/photo-1526379095098-d400fd0bf935?auto=format&fit=crop&w=1200&q=80',
       description: 'Introduction to algorithmic problem solving, logic building, recursion, data structures, and competitive programming for school and college coders.',
       tutorName: 'Rafiq Hasan',
@@ -267,6 +326,10 @@ async function seedData() {
       location: 'Mirpur, Dhaka',
       monthlyFee: 2200,
       daysPerWeek: '2 days / week',
+      scheduleSlots: [
+        { day: 'Fri', startTime: '15:30', endTime: '17:00' },
+        { day: 'Sat', startTime: '15:30', endTime: '17:00' },
+      ],
       bannerImage: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1200&q=80',
       description: 'Interactive creative writing workshop designed to cultivate narrative flow, rhetoric, vocabulary building, and speech confidence.',
       tutorName: 'Rafiq Hasan',
@@ -283,8 +346,13 @@ async function seedData() {
       location: 'Mirpur, Dhaka',
       monthlyFee: 4800,
       daysPerWeek: '3 days / week',
+      scheduleSlots: [
+        { day: 'Sun', startTime: '18:00', endTime: '19:30' },
+        { day: 'Tue', startTime: '18:00', endTime: '19:30' },
+        { day: 'Thu', startTime: '18:00', endTime: '19:30' },
+      ],
       bannerImage: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80',
-      description: 'BBA & MBA mentorship for financial statement analysis, cost volume profit analysis, capital budgeting, and Excel financial modeling.',
+      description: 'BBA & MBA mentorship for financial statement analysis, cost-volume-profit analysis, capital budgeting, and Excel financial modeling.',
       tutorName: 'Karim Rahman',
       tutorEmail: 'tutor@mentorlagbe.com',
       approvalStatus: 'approved',
@@ -299,11 +367,16 @@ async function seedData() {
       location: 'Online',
       monthlyFee: 4000,
       daysPerWeek: '3 days / week',
+      scheduleSlots: [
+        { day: 'Sat', startTime: '19:00', endTime: '20:30' },
+        { day: 'Mon', startTime: '19:00', endTime: '20:30' },
+        { day: 'Wed', startTime: '19:00', endTime: '20:30' },
+      ],
       bannerImage: 'https://images.unsplash.com/photo-1596495578065-6e0763fa1178?auto=format&fit=crop&w=1200&q=80',
       description: 'Comprehensive syllabus completion and past paper drilling for Cambridge 0580 and Edexcel 4MA1 curricula.',
       tutorName: 'Karim Rahman',
       tutorEmail: 'tutor@mentorlagbe.com',
-      approvalStatus: 'pending', // Pending Admin moderation test item
+      approvalStatus: 'pending',
       isActive: true,
       createdAt: new Date('2026-11-15T10:00:00Z'),
     },
@@ -315,28 +388,33 @@ async function seedData() {
       location: 'Bashundhara R/A, Dhaka',
       monthlyFee: 4500,
       daysPerWeek: '2 days / week',
+      scheduleSlots: [
+        { day: 'Fri', startTime: '16:00', endTime: '18:00' },
+        { day: 'Sat', startTime: '16:00', endTime: '18:00' },
+      ],
       bannerImage: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=1200&q=80',
       description: 'Hands-on hardware programming with Arduino, ESP32, sensors, actuators, and smart home IoT projects.',
       tutorName: 'Rafiq Hasan',
       tutorEmail: 'rafiq.tutor@mentorlagbe.com',
-      approvalStatus: 'pending', // Another pending moderation item
+      approvalStatus: 'pending',
       isActive: true,
       createdAt: new Date('2026-11-16T15:00:00Z'),
     },
   ];
 
   const tuitionInsertResult = await tuitionsCollection.insertMany(tuitions);
-  console.log(`✅ Seeded ${tuitions.length} tuitions.`);
+  console.log(`Seeded ${tuitions.length} tuitions.`);
 
   const insertedTuitionIds = Object.values(tuitionInsertResult.insertedIds);
 
-  // 3. Seed Applications (Connecting students with tuitions)
+  // 3. Seed Applications
   const applications = [
     {
       tuitionId: insertedTuitionIds[0].toString(),
       tuitionTitle: tuitions[0].title,
       subject: tuitions[0].subject,
       monthlyFee: tuitions[0].monthlyFee,
+      tutorName: tuitions[0].tutorName,
       tutorEmail: tuitions[0].tutorEmail,
       studentName: 'Nusrat Jahan',
       studentEmail: 'student@mentorlagbe.com',
@@ -351,6 +429,7 @@ async function seedData() {
       tuitionTitle: tuitions[1].title,
       subject: tuitions[1].subject,
       monthlyFee: tuitions[1].monthlyFee,
+      tutorName: tuitions[1].tutorName,
       tutorEmail: tuitions[1].tutorEmail,
       studentName: 'Nusrat Jahan',
       studentEmail: 'student@mentorlagbe.com',
@@ -365,6 +444,7 @@ async function seedData() {
       tuitionTitle: tuitions[2].title,
       subject: tuitions[2].subject,
       monthlyFee: tuitions[2].monthlyFee,
+      tutorName: tuitions[2].tutorName,
       tutorEmail: tuitions[2].tutorEmail,
       studentName: 'Tanvir Hossain',
       studentEmail: 'tanvir@student.com',
@@ -379,6 +459,7 @@ async function seedData() {
       tuitionTitle: tuitions[3].title,
       subject: tuitions[3].subject,
       monthlyFee: tuitions[3].monthlyFee,
+      tutorName: tuitions[3].tutorName,
       tutorEmail: tuitions[3].tutorEmail,
       studentName: 'Anika Rahman',
       studentEmail: 'anika@student.com',
@@ -390,10 +471,73 @@ async function seedData() {
     },
   ];
 
-  await applicationsCollection.insertMany(applications);
-  console.log(`✅ Seeded ${applications.length} applications.`);
+  const appInsertResult = await applicationsCollection.insertMany(applications);
+  const insertedAppIds = Object.values(appInsertResult.insertedIds);
+  console.log(`Seeded ${applications.length} applications.`);
 
-  // 4. Seed Payments (Stripe transaction records)
+  // 4. Seed Verified Student Reviews (only for accepted applications)
+  const reviews = [
+    {
+      tuitionId: insertedTuitionIds[0].toString(),
+      tuitionTitle: tuitions[0].title,
+      subject: tuitions[0].subject,
+      tutorEmail: tuitions[0].tutorEmail,
+      tutorName: tuitions[0].tutorName,
+      studentEmail: 'student@mentorlagbe.com',
+      studentName: 'Nusrat Jahan',
+      studentImage: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80',
+      rating: 5,
+      comment:
+        'Clear weekly notebooks and practical debugging sessions. Helped me structure my entire PyTorch thesis pipeline.',
+      createdAt: new Date('2026-11-14T10:00:00Z'),
+      updatedAt: new Date('2026-11-14T10:00:00Z'),
+    },
+    {
+      tuitionId: insertedTuitionIds[3].toString(),
+      tuitionTitle: tuitions[3].title,
+      subject: tuitions[3].subject,
+      tutorEmail: tuitions[3].tutorEmail,
+      tutorName: tuitions[3].tutorName,
+      studentEmail: 'anika@student.com',
+      studentName: 'Anika Rahman',
+      studentImage: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=400&q=80',
+      rating: 5,
+      comment:
+        'Reaction mechanism drills are super organized. I finally stopped memorizing conversions blindly and started predicting products.',
+      createdAt: new Date('2026-11-15T12:30:00Z'),
+      updatedAt: new Date('2026-11-15T12:30:00Z'),
+    },
+  ];
+
+  await reviewsCollection.insertMany(reviews);
+  console.log(`Seeded ${reviews.length} verified reviews.`);
+
+  // 5. Seed Accepted-Match Messages
+  const messages = [
+    {
+      applicationId: insertedAppIds[0].toString(),
+      tuitionId: insertedTuitionIds[0].toString(),
+      senderEmail: 'rafiq.tutor@mentorlagbe.com',
+      senderName: 'Rafiq Hasan',
+      senderRole: 'tutor',
+      text: 'Welcome aboard, Nusrat! Please install Python 3.11 and join our Saturday 8:00 PM Colab kickoff session.',
+      createdAt: new Date('2026-11-10T14:00:00Z'),
+    },
+    {
+      applicationId: insertedAppIds[0].toString(),
+      tuitionId: insertedTuitionIds[0].toString(),
+      senderEmail: 'student@mentorlagbe.com',
+      senderName: 'Nusrat Jahan',
+      senderRole: 'student',
+      text: 'Thanks Rafiq! Everything is installed and ready for Saturday.',
+      createdAt: new Date('2026-11-10T15:10:00Z'),
+    },
+  ];
+
+  await messagesCollection.insertMany(messages);
+  console.log(`Seeded ${messages.length} match messages.`);
+
+  // 6. Seed Payments
   const payments = [
     {
       userEmail: 'tutor@mentorlagbe.com',
@@ -434,9 +578,9 @@ async function seedData() {
   ];
 
   await paymentsCollection.insertMany(payments);
-  console.log(`✅ Seeded ${payments.length} payment records.`);
+  console.log(`Seeded ${payments.length} payment records.`);
 
-  console.log('🎉 Database seeding completed successfully!');
+  console.log('Database seeding completed successfully.');
   process.exit(0);
 }
 

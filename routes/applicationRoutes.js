@@ -23,7 +23,6 @@ router.post('/', verifyToken, verifyStudent, async (req, res) => {
 
     const { tuitionsCollection, applicationsCollection } = getCollections();
 
-    // Verify Tuition
     const tuition = await tuitionsCollection.findOne({ _id: new ObjectId(tuitionId) });
     if (!tuition) {
       return res.status(404).json({ success: false, message: 'Tuition listing not found.' });
@@ -36,7 +35,6 @@ router.post('/', verifyToken, verifyStudent, async (req, res) => {
       });
     }
 
-    // Prevent self-application (cannot apply to own tuition post)
     if (tuition.tutorEmail === req.user.email) {
       return res.status(400).json({
         success: false,
@@ -44,7 +42,6 @@ router.post('/', verifyToken, verifyStudent, async (req, res) => {
       });
     }
 
-    // Prevent duplicate application from same student for same tuition (Core Requirement)
     const existingApp = await applicationsCollection.findOne({
       tuitionId: tuition._id.toString(),
       studentEmail: req.user.email,
@@ -62,24 +59,34 @@ router.post('/', verifyToken, verifyStudent, async (req, res) => {
       tuitionTitle: tuition.title,
       subject: tuition.subject,
       monthlyFee: tuition.monthlyFee,
+      tutorName: tuition.tutorName,
       tutorEmail: tuition.tutorEmail,
       studentName: req.user.name,
       studentEmail: req.user.email,
-      studentPhone: studentPhone.trim(),
-      preferredSchedule: preferredSchedule.trim(),
-      studentNote: studentNote ? studentNote.trim() : '',
-      status: 'pending', // Pending Tutor decision
+      studentPhone: String(studentPhone).trim(),
+      preferredSchedule: String(preferredSchedule).trim(),
+      studentNote: studentNote ? String(studentNote).trim() : '',
+      status: 'pending',
       appliedAt: new Date(),
     };
 
-    const result = await applicationsCollection.insertOne(newApplication);
-
-    res.status(201).json({
-      success: true,
-      message: 'Application submitted successfully! The tutor will review your request.',
-      applicationId: result.insertedId,
-      application: { _id: result.insertedId, ...newApplication },
-    });
+    try {
+      const result = await applicationsCollection.insertOne(newApplication);
+      res.status(201).json({
+        success: true,
+        message: 'Application submitted successfully. The tutor will review your request.',
+        applicationId: result.insertedId,
+        application: { _id: result.insertedId, ...newApplication },
+      });
+    } catch (insertErr) {
+      if (insertErr?.code === 11000) {
+        return res.status(409).json({
+          success: false,
+          message: 'You have already applied for this tuition. Please check your dashboard.',
+        });
+      }
+      throw insertErr;
+    }
   } catch (error) {
     console.error('Submit Application Error:', error);
     res.status(500).json({ success: false, message: 'Failed to submit application.' });
@@ -89,15 +96,43 @@ router.post('/', verifyToken, verifyStudent, async (req, res) => {
 // GET /api/applications/student/my-applications (Protected: Student view own applications)
 router.get('/student/my-applications', verifyToken, verifyStudent, async (req, res) => {
   try {
-    const { applicationsCollection } = getCollections();
+    const { applicationsCollection, usersCollection } = getCollections();
     const applications = await applicationsCollection
       .find({ studentEmail: req.user.email })
       .sort({ appliedAt: -1 })
       .toArray();
 
+    // Only expose tutor contact info for accepted applications
+    const acceptedTutorEmails = Array.from(
+      new Set(applications.filter((a) => a.status === 'accepted').map((a) => a.tutorEmail))
+    );
+
+    const tutors = acceptedTutorEmails.length
+      ? await usersCollection
+          .find(
+            { email: { $in: acceptedTutorEmails } },
+            { projection: { name: 1, email: 1, phone: 1, image: 1 } }
+          )
+          .toArray()
+      : [];
+
+    const tutorMap = new Map(tutors.map((t) => [t.email, t]));
+
+    const enriched = applications.map((app) => {
+      const isAccepted = app.status === 'accepted';
+      const tutor = isAccepted ? tutorMap.get(app.tutorEmail) : null;
+      return {
+        ...app,
+        tutorEmail: isAccepted ? app.tutorEmail : undefined,
+        tutorContact: tutor
+          ? { name: tutor.name, email: tutor.email, phone: tutor.phone || '', image: tutor.image || '' }
+          : null,
+      };
+    });
+
     res.status(200).json({
       success: true,
-      applications,
+      applications: enriched,
     });
   } catch (error) {
     console.error('Student Applications Error:', error);
